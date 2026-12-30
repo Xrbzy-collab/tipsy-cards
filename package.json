@@ -1,0 +1,13 @@
+{
+  "name": "tipsy-cards",
+  "version": "1.0.0",
+  "private": true,
+  "description": "小姐牌 / 国王牌 — 酒吧聚会扑克牌网页版（单机放桌面 + 多人实时联机）",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/rules.js && node --check public/sound.js && node --check public/app.js"
+  }
+}
