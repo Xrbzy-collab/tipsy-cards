@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="小姐牌（Tipsy Cards）暗夜酒吧桌面扑克牌小游戏：52 张标准牌、3D 翻牌、小姐/照相机/免喝卡/厕所牌/神经病/中间公杯实时记账、A~K 自由改规则。"
+    />
+    <meta name="theme-color" content="#0f0b0e" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161013' stroke='%23e4b86a' stroke-width='3'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' fill='%23f2cf8b'%3E%E2%99%A0%3C/text%3E%3C/svg%3E"
+    />
+    <title>小姐牌 · Tipsy Cards</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+    <div class="table-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">♠</span>
+          <div class="brand-copy">
+            <h1>小姐牌</h1>
+            <span class="brand-sub">TIPSY CARDS</span>
+          </div>
+        </div>
+
+        <nav class="topbar-actions" aria-label="快捷工具">
+          <button id="btn-open-rules" class="icon-btn" type="button" aria-label="打开规则设置">
+            <span class="btn-glyph" aria-hidden="true">✎</span>
+            <span class="btn-label">规则</span>
+          </button>
+          <button id="btn-open-history" class="icon-btn" type="button" aria-label="查看抽牌历史">
+            <span class="btn-glyph" aria-hidden="true">◷</span>
+            <span class="btn-label">历史</span>
+          </button>
+          <button
+            id="btn-toggle-sound"
+            class="icon-btn icon-only"
+            type="button"
+            aria-label="切换音效"
+            aria-pressed="false"
+            title="音效开关"
+          >
+            <span id="sound-icon" class="btn-glyph" aria-hidden="true">🔊</span>
+          </button>
+        </nav>
+      </header>
+
+      <section id="status-bar" class="status-bar" aria-label="场上状态记账"></section>
+
+      <main class="stage">
+        <div class="stage-meta">
+          <span id="deck-counter" class="meta-pill">剩余 52 / 52 张</span>
+          <span id="turn-indicator" class="meta-turn">自由抽牌</span>
+        </div>
+
+        <div class="card-arena">
+          <div id="stage-glow" class="stage-glow" aria-hidden="true"></div>
+          <div id="card-deck-stack" class="card-deck-stack" aria-hidden="true">
+            <span class="stack-layer stack-3"></span>
+            <span class="stack-layer stack-2"></span>
+            <span class="stack-layer stack-1"></span>
+          </div>
+
+          <button
+            id="card-stage"
+            class="card-stage"
+            type="button"
+            aria-label="点击抽取下一张扑克牌"
+          >
+            <span id="card-flipper" class="card-flipper">
+              <span class="card-face card-back" aria-hidden="true">
+                <svg class="back-ornament" viewBox="0 0 220 310" fill="none">
+                  <rect
+                    x="10"
+                    y="10"
+                    width="200"
+                    height="290"
+                    rx="14"
+                    stroke="url(#brassGrad)"
+                    stroke-width="1.5"
+                    stroke-opacity="0.7"
+                  />
+                  <rect
+                    x="19"
+                    y="19"
+                    width="182"
+                    height="272"
+                    rx="9"
+                    stroke="url(#brassGrad)"
+                    stroke-width="0.9"
+                    stroke-opacity="0.45"
+                  />
+                  <path
+                    d="M110 42 L176 155 L110 268 L44 155 Z"
+                    stroke="url(#brassGrad)"
+                    stroke-width="1.2"
+                    stroke-opacity="0.55"
+                  />
+                  <path
+                    d="M110 68 L156 155 L110 242 L64 155 Z"
+                    stroke="url(#brassGrad)"
+                    stroke-width="0.8"
+                    stroke-opacity="0.35"
+                  />
+                  <line x1="110" y1="19" x2="110" y2="291" stroke="url(#brassGrad)" stroke-opacity="0.18" />
+                  <line x1="19" y1="155" x2="201" y2="155" stroke="url(#brassGrad)" stroke-opacity="0.18" />
+                  <circle cx="110" cy="155" r="28" fill="#171113" stroke="url(#brassGrad)" stroke-width="1.2" stroke-opacity="0.72" />
+                  <circle cx="110" cy="155" r="22" stroke="url(#brassGrad)" stroke-width="0.6" stroke-opacity="0.4" />
+                  <text
+                    x="110"
+                    y="163"
+                    text-anchor="middle"
+                    fill="url(#brassGrad)"
+                    font-family="Playfair Display, Georgia, serif"
+                    font-size="22"
+                    font-weight="700"
+                    letter-spacing="1"
+                  >
+                    TC
+                  </text>
+                  <circle cx="34" cy="34" r="2.2" fill="url(#brassGrad)" fill-opacity="0.6" />
+                  <circle cx="186" cy="34" r="2.2" fill="url(#brassGrad)" fill-opacity="0.6" />
+                  <circle cx="34" cy="276" r="2.2" fill="url(#brassGrad)" fill-opacity="0.6" />
+                  <circle cx="186" cy="276" r="2.2" fill="url(#brassGrad)" fill-opacity="0.6" />
+                  <defs>
+                    <linearGradient id="brassGrad" x1="0" y1="0" x2="220" y2="310" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#f2cf8b" />
+                      <stop offset="0.5" stop-color="#c69546" />
+                      <stop offset="1" stop-color="#f0ca82" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <span class="back-hint">轻触翻牌</span>
+              </span>
+
+              <span id="card-front" class="card-face card-front is-black">
+                <span class="card-corner card-corner-top">
+                  <span id="card-rank-top" class="corner-rank">A</span>
+                  <span id="card-suit-top" class="corner-suit">♠</span>
+                </span>
+
+                <span class="card-center">
+                  <span id="card-emblem" class="center-emblem">🎯</span>
+                  <span id="card-center-suit" class="center-suit">♠</span>
+                  <span id="card-center-title" class="center-title">指定喝</span>
+                </span>
+
+                <span class="card-corner card-corner-bottom" aria-hidden="true">
+                  <span id="card-rank-bottom" class="corner-rank">A</span>
+                  <span id="card-suit-bottom" class="corner-suit">♠</span>
+                </span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <section id="action-panel" class="action-panel" aria-live="polite">
+          <div id="action-badge" class="action-badge" hidden></div>
+          <h2 id="action-title" class="action-title">准备开局</h2>
+          <p id="action-desc" class="action-desc">点击牌堆或下方按钮翻出第一张牌。手机放桌中央即可直接开玩。</p>
+          <p id="action-callout" class="action-callout" hidden></p>
+        </section>
+
+        <div class="controls-bar">
+          <button id="btn-undo" class="ctrl-btn secondary" type="button" disabled>撤销</button>
+          <button id="btn-draw" class="ctrl-btn primary" type="button">开始抽牌</button>
+          <button id="btn-reshuffle" class="ctrl-btn secondary" type="button">重洗</button>
+        </div>
+      </main>
+
+      <section id="player-dock" class="player-dock" aria-label="玩家座位轮转">
+        <button
+          id="btn-toggle-players"
+          class="dock-header"
+          type="button"
+          aria-expanded="false"
+          aria-controls="player-drawer"
+        >
+          <span class="dock-title-group">
+            <span class="dock-title">玩家轮转</span>
+            <span id="dock-summary" class="dock-summary">未录入 · 点击添加按顺时针轮抽</span>
+          </span>
+          <span id="dock-chevron" class="dock-chevron" aria-hidden="true">▴</span>
+        </button>
+
+        <div id="player-chips" class="player-chips" hidden></div>
+
+        <div id="player-drawer" class="player-drawer" hidden>
+          <form id="player-form" class="player-form">
+            <input
+              id="player-input"
+              type="text"
+              maxlength="12"
+              placeholder="输入玩家昵称（如：阿哲）"
+              autocomplete="off"
+            />
+            <button id="btn-add-player" class="chip-action-btn" type="submit">添加</button>
+          </form>
+          <div class="player-drawer-foot">
+            <p class="seating-legend">按顺时针录入座位：下一位 = 左手边（J），上一位 = 右手边（Q）</p>
+            <button id="btn-clear-players" class="text-danger-btn" type="button" hidden>清空</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="disclaimer">理性饮酒，量力而行</footer>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Status Detail Modal -->
+    <div id="modal-status" class="modal-backdrop" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-status-title">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <span id="modal-status-icon" class="modal-icon" aria-hidden="true">👑</span>
+            <div>
+              <h3 id="modal-status-title">状态详情</h3>
+              <p id="modal-status-subtitle" class="modal-subtitle"></p>
+            </div>
+          </div>
+          <button class="modal-close" type="button" data-close-modal="modal-status" aria-label="关闭弹窗">×</button>
+        </header>
+        <div id="modal-status-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Rules Editor Modal -->
+    <div id="modal-rules" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-tall" role="dialog" aria-modal="true" aria-labelledby="modal-rules-title">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon" aria-hidden="true">✎</span>
+            <div>
+              <h3 id="modal-rules-title">A~K 规则设置</h3>
+              <p class="modal-subtitle">52 张标准牌（无大小王）· 点击任意牌可自定义</p>
+            </div>
+          </div>
+          <button class="modal-close" type="button" data-close-modal="modal-rules" aria-label="关闭弹窗">×</button>
+        </header>
+        <div class="modal-body modal-rules-body">
+          <div id="rules-grid" class="rules-grid" aria-label="选择要编辑的牌面"></div>
+          <form id="rule-editor-form" class="rule-editor-form">
+            <div class="editor-head">
+              <span id="editor-rank-badge" class="editor-rank-badge">A</span>
+              <span class="editor-head-text">编辑此点数规则</span>
+            </div>
+
+            <div class="editor-row">
+              <label class="field-label" for="rule-title-input">规则标题</label>
+              <input id="rule-title-input" type="text" maxlength="12" required />
+            </div>
+
+            <div class="editor-row">
+              <label class="field-label" for="rule-icon-input">图标</label>
+              <div class="icon-picker-row">
+                <input id="rule-icon-input" class="icon-text-input" type="text" maxlength="4" />
+                <div id="rule-emoji-chips" class="emoji-chips"></div>
+              </div>
+            </div>
+
+            <div class="editor-row">
+              <label class="field-label" for="rule-desc-input">行动说明</label>
+              <textarea id="rule-desc-input" rows="3" maxlength="160" required></textarea>
+            </div>
+
+            <div class="editor-row">
+              <span class="field-label">状态追踪类型（决定顶部状态栏怎么记账）</span>
+              <div id="rule-tracking-options" class="tracking-options"></div>
+            </div>
+
+            <div class="editor-actions">
+              <button id="btn-reset-rules" class="ctrl-btn secondary" type="button">恢复默认规则</button>
+              <button id="btn-save-rule" class="ctrl-btn primary" type="submit">保存此牌规则</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="modal-history" class="modal-backdrop" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-history-title">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon" aria-hidden="true">◷</span>
+            <div>
+              <h3 id="modal-history-title">抽牌历史</h3>
+              <p id="modal-history-subtitle" class="modal-subtitle">按最新到最早排列</p>
+            </div>
+          </div>
+          <button class="modal-close" type="button" data-close-modal="modal-history" aria-label="关闭弹窗">×</button>
+        </header>
+        <div class="modal-body">
+          <div class="history-toolbar">
+            <span id="history-count" class="history-count">已抽 0 张</span>
+            <button id="btn-history-undo" class="chip-action-btn subtle" type="button" disabled>撤销上一抽</button>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="modal-confirm" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-compact" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+        <header class="modal-header">
+          <h3 id="modal-confirm-title">确认操作</h3>
+          <button class="modal-close" type="button" data-close-modal="modal-confirm" aria-label="关闭弹窗">×</button>
+        </header>
+        <div class="modal-body">
+          <p id="modal-confirm-message" class="confirm-message"></p>
+          <div class="confirm-actions">
+            <button id="btn-confirm-cancel" class="ctrl-btn secondary" type="button">取消</button>
+            <button id="btn-confirm-ok" class="ctrl-btn primary" type="button">确定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="./rules.js"></script>
+    <script src="./sound.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
