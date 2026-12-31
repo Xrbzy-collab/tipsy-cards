@@ -42,11 +42,11 @@
       id: 'undercover',
       name: '谁是卧底',
       icon: '🕵️',
-      status: 'soon',
-      players: '4~12 人',
+      status: 'live',
+      players: '3~12 人',
       tag: '词语推理',
       accent: 'amber',
-      desc: '预留入口 · 即将上线'
+      desc: '长按防偷看发词、单机传手机/联机暗收词、白板反杀、84 组词库与房主专属 AI 自动出词。'
     },
     {
       id: 'truth-or-dare',

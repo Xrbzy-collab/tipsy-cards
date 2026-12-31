@@ -47,6 +47,7 @@
     viewLobby: document.getElementById('view-lobby'),
     viewTipsy: document.getElementById('view-tipsy'),
     viewAvalon: document.getElementById('view-avalon'),
+    viewUndercover: document.getElementById('view-undercover'),
     btnLobbyJoinRoom: document.getElementById('btn-lobby-join-room'),
     btnLobbyAuth: document.getElementById('btn-lobby-auth'),
     lobbyAuthLabel: document.getElementById('lobby-auth-label'),
@@ -530,11 +531,17 @@
     }
 
     var avalonSum = window.TipsyAvalon && window.TipsyAvalon.getSummary ? window.TipsyAvalon.getSummary() : null;
+    var ucSum = window.TipsyUndercover && window.TipsyUndercover.getSummary ? window.TipsyUndercover.getSummary() : null;
     if (avalonSum) {
       els.lobbyRoomResume.hidden = false;
       els.lobbyRoomResume.dataset.resumeGame = 'avalon';
       els.lobbyRoomResumeText.textContent =
         '正在阿瓦隆房间 ' + avalonSum.code + '（' + avalonSum.count + ' 人在房）';
+    } else if (ucSum) {
+      els.lobbyRoomResume.hidden = false;
+      els.lobbyRoomResume.dataset.resumeGame = 'undercover';
+      els.lobbyRoomResumeText.textContent =
+        '正在谁是卧底房间 ' + ucSum.code + '（' + ucSum.count + ' 人在房）';
     } else {
       els.lobbyRoomResume.hidden = true;
     }
@@ -1436,6 +1443,16 @@
         showToast('已识别为阿瓦隆房间 ' + code + '，点击「免登录进房」即可加入');
         return;
       }
+      if (lookupData.ok && lookupData.game === 'undercover') {
+        closeModal(els.modalRoom);
+        setActiveView('undercover', true);
+        if (window.TipsyUndercover && window.TipsyUndercover.handleDeepLink) {
+          window.TipsyUndercover.prefillNick(nickname);
+          window.TipsyUndercover.handleDeepLink(code);
+        }
+        showToast('已识别为谁是卧底房间 ' + code + '，点击「免登录进房」即可加入');
+        return;
+      }
 
       var res = await fetch('/api/rooms/' + code + '/join', {
         method: 'POST',
@@ -1476,6 +1493,10 @@
       } else if (data.ok && data.game === 'avalon' && data.summary) {
         els.roomPreviewHint.textContent =
           '找到阿瓦隆房间 ' + code + ' · ' + data.summary.playerCount + ' / ' + data.summary.maxPlayers + ' 人（提交后自动进入阿瓦隆）';
+        els.roomPreviewHint.hidden = false;
+      } else if (data.ok && data.game === 'undercover' && data.summary) {
+        els.roomPreviewHint.textContent =
+          '找到谁是卧底房间 ' + code + ' · ' + data.summary.playerCount + ' / ' + data.summary.maxPlayers + ' 人（提交后自动进入谁是卧底）';
         els.roomPreviewHint.hidden = false;
       } else {
         els.roomPreviewHint.textContent = '暂未找到房间 ' + code;
@@ -2316,6 +2337,12 @@
       }
       return;
     }
+    if (gameParam === 'undercover' || window.location.pathname === '/undercover') {
+      if (roomParam && /^\d{4}$/.test(roomParam) && window.TipsyUndercover && window.TipsyUndercover.handleDeepLink) {
+        window.TipsyUndercover.handleDeepLink(roomParam);
+      }
+      return;
+    }
 
     if (roomParam && /^\d{4}$/.test(roomParam)) {
       els.roomCodeInput.value = roomParam;
@@ -2672,7 +2699,7 @@
   /* ---- Game Selection Lobby & View Routing ---- */
 
   function setActiveView(viewName, pushUrl) {
-    if (viewName === 'tipsy-cards' || viewName === 'avalon') {
+    if (viewName === 'tipsy-cards' || viewName === 'avalon' || viewName === 'undercover') {
       activeView = viewName;
     } else {
       activeView = 'lobby';
@@ -2680,9 +2707,14 @@
     els.viewLobby.hidden = activeView !== 'lobby';
     els.viewTipsy.hidden = activeView !== 'tipsy-cards';
     if (els.viewAvalon) els.viewAvalon.hidden = activeView !== 'avalon';
+    if (els.viewUndercover) els.viewUndercover.hidden = activeView !== 'undercover';
 
     if (activeView === 'tipsy-cards') {
       renderAll(true);
+    } else if (activeView === 'undercover') {
+      if (window.TipsyUndercover && window.TipsyUndercover.onViewShow) {
+        window.TipsyUndercover.onViewShow();
+      }
     } else if (activeView === 'lobby') {
       renderContextBar();
       renderAuthUI();
@@ -2695,6 +2727,9 @@
           nextUrl.searchParams.set('game', 'tipsy-cards');
         } else if (activeView === 'avalon') {
           nextUrl.searchParams.set('game', 'avalon');
+          nextUrl.searchParams.delete('ruleset');
+        } else if (activeView === 'undercover') {
+          nextUrl.searchParams.set('game', 'undercover');
           nextUrl.searchParams.delete('ruleset');
         } else {
           nextUrl.searchParams.delete('game');
@@ -2716,7 +2751,9 @@
     list.forEach(function (game) {
       if (game.status === 'live') {
         var isAvalon = game.id === 'avalon';
-        var feat = createEl('article', 'featured-game-card' + (isAvalon ? ' theme-avalon' : ''));
+        var isUndercover = game.id === 'undercover';
+        var themeClass = isAvalon ? ' theme-avalon' : isUndercover ? ' theme-undercover' : '';
+        var feat = createEl('article', 'featured-game-card' + themeClass);
         feat.addEventListener('click', function () {
           setActiveView(game.id, true);
         });
@@ -2739,7 +2776,7 @@
         });
         actions.appendChild(playBtn);
 
-        if (!isAvalon) {
+        if (!isAvalon && !isUndercover) {
           var plazaBtn = createEl('button', 'ctrl-btn secondary', '🔥 规则广场');
           plazaBtn.type = 'button';
           plazaBtn.addEventListener('click', function (ev) {
@@ -2758,6 +2795,11 @@
           crest.appendChild(createEl('span', 'mini-crest-icon', '⚔️'));
           crest.appendChild(createEl('span', 'mini-crest-sub', 'AVALON'));
           art.appendChild(crest);
+        } else if (isUndercover) {
+          var ucCrest = createEl('span', 'mini-crest is-undercover');
+          ucCrest.appendChild(createEl('span', 'mini-crest-icon', '🕵️'));
+          ucCrest.appendChild(createEl('span', 'mini-crest-sub', 'SPY'));
+          art.appendChild(ucCrest);
         } else {
           art.appendChild(createEl('span', 'mini-card mini-card-back', 'TC'));
           var front = createEl('span', 'mini-card mini-card-front', '2');
@@ -2802,6 +2844,9 @@
     if (params.get('game') === 'avalon' || window.location.pathname === '/avalon') {
       return 'avalon';
     }
+    if (params.get('game') === 'undercover' || window.location.pathname === '/undercover') {
+      return 'undercover';
+    }
     if (
       params.has('room') ||
       params.has('ruleset') ||
@@ -2842,9 +2887,15 @@
     goAvalon: function () {
       setActiveView('avalon', true);
     },
+    goUndercover: function () {
+      setActiveView('undercover', true);
+    },
     showToast: showToast,
     openConfirm: openConfirm,
     onAvalonStateChange: function () {
+      renderContextBar();
+    },
+    onUndercoverStateChange: function () {
       renderContextBar();
     }
   };

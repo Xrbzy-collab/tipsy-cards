@@ -9,9 +9,10 @@
   "scripts": {
     "start": "node server.js",
     "build": "bun build src/firebase-client.js --outfile public/firebase-bundle.js --target=browser --format=iife --minify",
-    "check": "node --check server.js && node --check lib/avalon-rooms.js && node --check public/games.js && node --check public/rules.js && node --check public/avalon-rules.js && node --check public/sound.js && node --check public/app.js && node --check public/avalon.js"
+    "check": "node --check server.js && node --check lib/avalon-rooms.js && node --check lib/undercover-rooms.js && node --check public/games.js && node --check public/rules.js && node --check public/avalon-rules.js && node --check public/undercover-rules.js && node --check public/sound.js && node --check public/app.js && node --check public/avalon.js && node --check public/undercover.js"
   },
   "dependencies": {
+    "@google/genai": "^1.0.0",
     "firebase-admin": "^13.0.0"
   },
   "devDependencies": {

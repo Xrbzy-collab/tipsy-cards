@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 
 const TipsyRules = require('./public/rules.js');
 const { createAvalonManager } = require('./lib/avalon-rooms.js');
+const { createUndercoverManager } = require('./lib/undercover-rooms.js');
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
@@ -29,17 +30,22 @@ const MIME_TYPES = {
   '.webp': 'image/webp'
 };
 
-/* ---- Firebase Admin (Strictly Read-Only Public Plaza Endpoints) ---- */
+/* ---- Firebase Admin (Public Plaza Read + Owner ID Token Verification) ---- */
 let adminDb = null;
+let adminAuth = null;
 try {
   if (fs.existsSync(CONFIG_PATH)) {
     const firebaseConfig = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-    if (firebaseConfig.projectId && firebaseConfig.firestoreDatabaseId) {
+    if (firebaseConfig.projectId) {
       const { initializeApp, getApps } = require('firebase-admin/app');
       const { getFirestore } = require('firebase-admin/firestore');
+      const { getAuth } = require('firebase-admin/auth');
       const adminApp =
         getApps().length > 0 ? getApps()[0] : initializeApp({ projectId: firebaseConfig.projectId });
-      adminDb = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
+      adminAuth = getAuth(adminApp);
+      if (firebaseConfig.firestoreDatabaseId) {
+        adminDb = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
+      }
     }
   }
 } catch (err) {
@@ -92,11 +98,18 @@ function clampName(val, fallback, maxLen) {
 }
 
 let avalonManager = null;
+let undercoverManager = null;
 
 function generateRoomCode() {
   for (let i = 0; i < 80; i++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
-    if (!rooms.has(code) && !(avalonManager && avalonManager.hasRoom(code))) return code;
+    if (
+      !rooms.has(code) &&
+      !(avalonManager && avalonManager.hasRoom(code)) &&
+      !(undercoverManager && undercoverManager.hasRoom(code))
+    ) {
+      return code;
+    }
   }
   return null;
 }
@@ -109,6 +122,7 @@ function pruneOldRooms() {
     }
   }
   if (avalonManager) avalonManager.prune();
+  if (undercoverManager) undercoverManager.prune();
 }
 
 setInterval(pruneOldRooms, 15 * 60 * 1000).unref();
@@ -398,11 +412,22 @@ function applyRoomAction(room, member, type, payload) {
 }
 
 avalonManager = createAvalonManager({
-  isCodeTaken: (code) => rooms.has(code),
+  isCodeTaken: (code) => rooms.has(code) || (undercoverManager && undercoverManager.hasRoom(code)),
   makeTokenId,
   clampName,
   readJsonBody,
   sendJson,
+  maxRooms: MAX_ROOMS,
+  roomTtlMs: ROOM_TTL_MS
+});
+
+undercoverManager = createUndercoverManager({
+  isCodeTaken: (code) => rooms.has(code) || (avalonManager && avalonManager.hasRoom(code)),
+  makeTokenId,
+  clampName,
+  readJsonBody,
+  sendJson,
+  adminAuth,
   maxRooms: MAX_ROOMS,
   roomTtlMs: ROOM_TTL_MS
 });
@@ -436,6 +461,11 @@ async function handleApi(req, res, rawUrl, method) {
       sendJson(res, 200, { ok: true, game: 'avalon', summary: avalonSummary });
       return true;
     }
+    const ucSummary = undercoverManager.getRoomSummary(code);
+    if (ucSummary) {
+      sendJson(res, 200, { ok: true, game: 'undercover', summary: ucSummary });
+      return true;
+    }
     sendJson(res, 404, { ok: false, error: '未找到该房间或已解散' });
     return true;
   }
@@ -443,6 +473,11 @@ async function handleApi(req, res, rawUrl, method) {
   /* ---- Avalon Multiplayer Rooms + Per-Member SSE ---- */
   if (rawUrl.startsWith('/api/avalon/')) {
     return avalonManager.handleRequest(req, res, rawUrl, req.url || rawUrl, method);
+  }
+
+  /* ---- Undercover Multiplayer Rooms + Owner-Only Gemini AI ---- */
+  if (rawUrl.startsWith('/api/undercover/')) {
+    return undercoverManager.handleRequest(req, res, rawUrl, req.url || rawUrl, method);
   }
 
   /* ---- Public Plaza API (Read-only, non-PII, works without Google Login) ---- */

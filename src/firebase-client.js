@@ -377,9 +377,15 @@ async function generateQrSvg(text) {
   });
 }
 
+async function getIdToken(forceRefresh) {
+  if (!auth.currentUser) return null;
+  return auth.currentUser.getIdToken(Boolean(forceRefresh));
+}
+
 window.TipsyFirebase = {
   OperationType,
   getCurrentUser: () => auth.currentUser,
+  getIdToken,
   getStandaloneUrl,
   signInWithGoogle,
   signOut,
