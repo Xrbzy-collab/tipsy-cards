@@ -1,0 +1,168 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection /ruleSets/{ruleSetId} (ID: ^[A-Za-z0-9_-]{1,80}$):
+//   - ownerId: string (required, immutable, 1..128, equals creator request.auth.uid)
+//   - ownerName: string (required, trimmed len >= 1, 1..40, non-PII public display nickname)
+//   - name: string (required, trimmed len >= 1, 1..24)
+//   - summary: string (required, 0..120)
+//   - rulesJson: string (required, 20..6000, JSON-serialized A~K RuleRankItem map)
+//       Stored as a bounded JSON string rather than a 13-key nested map so rule validation stays
+//       well under Firestore's 1,000-expression-per-request evaluation cap (~155 expressions vs >1,500).
+//       Both client (sanitizeRuleMap) and backend (TipsyRules.normalizeRules) parse and normalize on read/write.
+//   - isPublic: bool (required)
+//   - likesCount: int (required, 0..500, equals likedBy.size())
+//   - likedBy: list of strings (required, 0..500, deduplicated UIDs)
+//   - createdAt: timestamp (required, immutable, equals request.time on create)
+//   - updatedAt: timestamp (required, equals request.time on create and owner update)
+//
+// Access Matrix:
+// Collection /ruleSets/{ruleSetId}:
+//   - get, list: non-anonymous authenticated users ONLY when resource.data.isPublic == true || resource.data.ownerId == request.auth.uid
+//       (Note: likedBy UID visibility on public docs to signed-in users is an accepted trade-off for
+//       single-document atomic peer voting; unauthenticated Plaza browsing is served read-only by
+//       backend Admin SDK endpoints which strip both ownerId and likedBy.)
+//   - create: non-anonymous authenticated user creating their own rule set
+//       (ruleSetId matches ^[A-Za-z0-9_-]{1,80}$, ownerId == request.auth.uid, likesCount == 0,
+//        likedBy == [], createdAt == request.time, updatedAt == request.time)
+//   - update:
+//       1) owner (ownerId == request.auth.uid): mutable fields ['name','summary','ownerName','rulesJson','isPublic','updatedAt'];
+//          ownerId, createdAt, likesCount, likedBy are immutable; updatedAt == request.time
+//       2) peer (non-anonymous authenticated && isPublic == true && uid != ownerId): mutable fields ['likedBy','likesCount'] ONLY;
+//          must atomically add or remove strictly request.auth.uid with exact +/-1 delta and >= 0 / <= 500 guards
+//   - delete: owner only (resource.data.ownerId == request.auth.uid)
+// All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidRuleSet(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'ownerName',
+          'name',
+          'summary',
+          'rulesJson',
+          'isPublic',
+          'likesCount',
+          'likedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'ownerName',
+          'name',
+          'summary',
+          'rulesJson',
+          'isPublic',
+          'likesCount',
+          'likedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerName is string
+        && data.ownerName.trim().size() >= 1
+        && data.ownerName.size() <= 40
+        && data.name is string
+        && data.name.trim().size() >= 1
+        && data.name.size() <= 24
+        && data.summary is string
+        && data.summary.size() <= 120
+        && data.rulesJson is string
+        && data.rulesJson.size() >= 20
+        && data.rulesJson.size() <= 6000
+        && data.isPublic is bool
+        && data.likesCount is int
+        && data.likesCount >= 0
+        && data.likesCount <= 500
+        && data.likedBy is list
+        && data.likedBy.size() <= 500
+        && data.likedBy.size() == data.likedBy.toSet().size()
+        && data.likesCount == data.likedBy.size()
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPeerLikeToggle() {
+      return resource.data.isPublic == true
+        && request.auth.uid != resource.data.ownerId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likesCount'])
+        && request.resource.data.likedBy is list
+        && request.resource.data.likedBy.size() <= 500
+        && request.resource.data.likedBy.size() == request.resource.data.likedBy.toSet().size()
+        && request.resource.data.likesCount is int
+        && request.resource.data.likesCount >= 0
+        && request.resource.data.likesCount <= 500
+        && request.resource.data.likesCount == request.resource.data.likedBy.size()
+        && (
+          (
+            !(request.auth.uid in resource.data.likedBy)
+            && request.resource.data.likedBy.size() == resource.data.likedBy.size() + 1
+            && request.resource.data.likedBy.toSet() == resource.data.likedBy.toSet().union([request.auth.uid].toSet())
+            && request.resource.data.likesCount == resource.data.likesCount + 1
+          )
+          ||
+          (
+            (request.auth.uid in resource.data.likedBy)
+            && request.resource.data.likedBy.size() == resource.data.likedBy.size() - 1
+            && request.resource.data.likedBy.toSet() == resource.data.likedBy.toSet().difference([request.auth.uid].toSet())
+            && request.resource.data.likesCount >= 0
+            && request.resource.data.likesCount == resource.data.likesCount - 1
+          )
+        );
+    }
+
+    match /ruleSets/{ruleSetId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.isPublic == true || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && ruleSetId.matches('^[A-Za-z0-9_-]{1,80}$')
+        && isValidRuleSet(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.likesCount == 0
+        && request.resource.data.likedBy.size() == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthenticated()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && (
+          (
+            resource.data.ownerId == request.auth.uid
+            && isValidRuleSet(request.resource.data)
+            && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'likesCount', 'likedBy'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'name',
+              'summary',
+              'ownerName',
+              'rulesJson',
+              'isPublic',
+              'updatedAt'
+            ])
+            && request.resource.data.updatedAt == request.time
+          )
+          || isValidPeerLikeToggle()
+        );
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
