@@ -8,7 +8,7 @@
     />
     <meta
       name="description"
-      content="小姐牌（Tipsy Cards）暗夜酒吧桌面扑克牌小游戏：52 张标准牌、3D 翻牌、小姐/照相机/免喝卡/厕所牌/神经病/中间公杯实时记账、A~K 自由改规则。"
+      content="微醺桌游厅：聚会桌面游戏大厅。当前已上线「小姐牌」，并预留狼人杀、阿瓦隆、谁是卧底、真心话大冒险、数字炸弹入口。"
     />
     <meta name="theme-color" content="#0f0b0e" />
     <link
@@ -16,7 +16,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161013' stroke='%23e4b86a' stroke-width='3'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' fill='%23f2cf8b'%3E%E2%99%A0%3C/text%3E%3C/svg%3E"
     />
-    <title>小姐牌 · Tipsy Cards</title>
+    <title>微醺桌游厅 · 小姐牌 / 狼人杀 / 阿瓦隆</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -28,24 +28,81 @@
   <body>
     <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
 
-    <div class="table-shell">
-      <header class="topbar">
+    <!-- Front-Entry Game Selection Lobby -->
+    <div id="view-lobby" class="lobby-shell">
+      <header class="lobby-topbar">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">♠</span>
           <div class="brand-copy">
-            <h1>小姐牌</h1>
+            <span class="game-brand-title">微醺桌游厅</span>
+            <span class="brand-sub">TIPSY PARLOR</span>
+          </div>
+        </div>
+
+        <nav class="topbar-actions" aria-label="大厅操作">
+          <button id="btn-lobby-join-room" class="icon-btn compact" type="button">
+            <span class="btn-label">输房号进房</span>
+          </button>
+          <button id="btn-lobby-auth" class="icon-btn auth-btn" type="button" aria-label="Google 登录或账号">
+            <span id="lobby-auth-label" class="btn-label">登录</span>
+          </button>
+        </nav>
+      </header>
+
+      <section class="lobby-hero">
+        <h1>今晚玩什么？</h1>
+        <p>选一款聚会游戏，单机桌面或扫码联机立刻开局。</p>
+      </section>
+
+      <div id="lobby-room-resume" class="lobby-room-resume" hidden>
+        <span id="lobby-room-resume-text">当前仍在联机房间</span>
+        <button id="btn-lobby-resume-room" class="chip-action-btn small" type="button">回到房间</button>
+      </div>
+
+      <section id="lobby-featured" aria-label="已上线游戏"></section>
+
+      <div class="lobby-section-head">
+        <h2 class="lobby-section-title">更多游戏 · 预留入口</h2>
+      </div>
+      <section id="lobby-upcoming-grid" class="lobby-grid" aria-label="筹备中游戏"></section>
+
+      <footer class="disclaimer lobby-footer">理性饮酒，量力而行</footer>
+    </div>
+
+    <!-- Tipsy Cards Game View -->
+    <div id="view-tipsy" class="table-shell" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <button
+            id="btn-back-lobby"
+            class="brand-mark back-lobby-btn"
+            type="button"
+            aria-label="返回游戏大厅"
+            title="返回游戏大厅"
+          >
+            ←
+          </button>
+          <div class="brand-copy">
+            <h2 class="game-brand-title">小姐牌</h2>
             <span class="brand-sub">TIPSY CARDS</span>
           </div>
         </div>
 
         <nav class="topbar-actions" aria-label="快捷工具">
-          <button id="btn-open-rules" class="icon-btn" type="button" aria-label="打开规则设置">
-            <span class="btn-glyph" aria-hidden="true">✎</span>
-            <span class="btn-label">规则</span>
+          <button id="btn-open-rules" class="icon-btn compact" type="button" aria-label="打开规则库与规则广场">
+            <span class="btn-label">规则库</span>
           </button>
-          <button id="btn-open-history" class="icon-btn" type="button" aria-label="查看抽牌历史">
+          <button id="btn-open-room" class="icon-btn compact room-btn" type="button" aria-label="打开多人联机房间">
+            <span id="room-btn-label" class="btn-label">联机</span>
+          </button>
+          <button
+            id="btn-open-history"
+            class="icon-btn icon-only"
+            type="button"
+            aria-label="查看抽牌历史"
+            title="抽牌历史"
+          >
             <span class="btn-glyph" aria-hidden="true">◷</span>
-            <span class="btn-label">历史</span>
           </button>
           <button
             id="btn-toggle-sound"
@@ -57,8 +114,17 @@
           >
             <span id="sound-icon" class="btn-glyph" aria-hidden="true">🔊</span>
           </button>
+          <button id="btn-auth" class="icon-btn auth-btn" type="button" aria-label="Google 登录或账号">
+            <span id="auth-btn-label" class="btn-label">登录</span>
+          </button>
         </nav>
       </header>
+
+      <!-- Active Rule / Room Context Strip (hidden when default single-device) -->
+      <div id="context-bar" class="context-bar" hidden>
+        <div id="context-info" class="context-info"></div>
+        <div id="context-actions" class="context-actions"></div>
+      </div>
 
       <section id="status-bar" class="status-bar" aria-label="场上状态记账"></section>
 
@@ -172,7 +238,7 @@
         <section id="action-panel" class="action-panel" aria-live="polite">
           <div id="action-badge" class="action-badge" hidden></div>
           <h2 id="action-title" class="action-title">准备开局</h2>
-          <p id="action-desc" class="action-desc">点击牌堆或下方按钮翻出第一张牌。手机放桌中央即可直接开玩。</p>
+          <p id="action-desc" class="action-desc">点击牌堆或下方按钮翻出第一张牌。免登录即可直接单机玩、逛规则广场或进房联机。</p>
           <p id="action-callout" class="action-callout" hidden></p>
         </section>
 
@@ -192,7 +258,7 @@
           aria-controls="player-drawer"
         >
           <span class="dock-title-group">
-            <span class="dock-title">玩家轮转</span>
+            <span id="dock-title-text" class="dock-title">玩家轮转</span>
             <span id="dock-summary" class="dock-summary">未录入 · 点击添加按顺时针轮抽</span>
           </span>
           <span id="dock-chevron" class="dock-chevron" aria-hidden="true">▴</span>
@@ -241,25 +307,70 @@
       </div>
     </div>
 
-    <!-- Rules Editor Modal -->
+    <!-- Rules Hub Modal (Current / Plaza / My Rules) -->
     <div id="modal-rules" class="modal-backdrop" hidden>
       <div class="modal-sheet modal-sheet-tall" role="dialog" aria-modal="true" aria-labelledby="modal-rules-title">
         <header class="modal-header">
           <div class="modal-title-wrap">
             <span class="modal-icon" aria-hidden="true">✎</span>
             <div>
-              <h3 id="modal-rules-title">A~K 规则设置</h3>
-              <p class="modal-subtitle">52 张标准牌（无大小王）· 点击任意牌可自定义</p>
+              <h3 id="modal-rules-title">规则库与广场</h3>
+              <p class="modal-subtitle">52 张标准牌（无大小王）· 登录后可云端保存并发布规则</p>
             </div>
           </div>
           <button class="modal-close" type="button" data-close-modal="modal-rules" aria-label="关闭弹窗">×</button>
         </header>
-        <div class="modal-body modal-rules-body">
-          <div id="rules-grid" class="rules-grid" aria-label="选择要编辑的牌面"></div>
+
+        <div class="modal-tabs" role="tablist" aria-label="规则库分类">
+          <button id="tab-btn-current" class="modal-tab is-active" type="button" role="tab" aria-selected="true" data-rules-tab="current">
+            当前规则
+          </button>
+          <button id="tab-btn-plaza" class="modal-tab" type="button" role="tab" aria-selected="false" data-rules-tab="plaza">
+            🔥 规则广场
+          </button>
+          <button id="tab-btn-mine" class="modal-tab" type="button" role="tab" aria-selected="false" data-rules-tab="mine">
+            我的规则
+          </button>
+        </div>
+
+        <!-- Tab 1: Current Rules Inspector / Cloud Editor -->
+        <div id="tab-panel-current" class="modal-body modal-rules-body" role="tabpanel">
+          <div id="editor-guest-banner" class="signin-callout" hidden>
+            <div class="signin-callout-copy">
+              <strong>未登录仅支持只读预览</strong>
+              <span>免登录可直接使用默认规则、规则广场和联机房间；登录 Google 账号后可创建并保存自己的云端规则。</span>
+            </div>
+            <button id="btn-editor-signin" class="chip-action-btn" type="button">Google 登录</button>
+            <a
+              id="editor-signin-fallback"
+              class="fallback-link"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >在新窗口打开以登录</a>
+          </div>
+
+          <div id="editor-meta-box" class="ruleset-meta-box" hidden>
+            <div class="editor-row">
+              <label class="field-label" for="ruleset-name-input">规则集名称</label>
+              <input id="ruleset-name-input" type="text" maxlength="24" placeholder="如：周五微醺局" />
+            </div>
+            <div class="editor-row">
+              <label class="field-label" for="ruleset-summary-input">一句话简介（选填）</label>
+              <input id="ruleset-summary-input" type="text" maxlength="120" placeholder="适合熟人局 / KTV / 公司团建..." />
+            </div>
+            <label class="toggle-row">
+              <input id="ruleset-public-toggle" type="checkbox" />
+              <span>同时发布到「规则广场」（所有人可见、可套用、可点赞排行）</span>
+            </label>
+          </div>
+
+          <div id="rules-grid" class="rules-grid" aria-label="选择要查看或编辑的牌面"></div>
+
           <form id="rule-editor-form" class="rule-editor-form">
             <div class="editor-head">
               <span id="editor-rank-badge" class="editor-rank-badge">A</span>
-              <span class="editor-head-text">编辑此点数规则</span>
+              <span id="editor-head-text" class="editor-head-text">编辑此点数规则</span>
             </div>
 
             <div class="editor-row">
@@ -285,12 +396,221 @@
               <div id="rule-tracking-options" class="tracking-options"></div>
             </div>
 
-            <div class="editor-actions">
-              <button id="btn-reset-rules" class="ctrl-btn secondary" type="button">恢复默认规则</button>
-              <button id="btn-save-rule" class="ctrl-btn primary" type="submit">保存此牌规则</button>
+            <div id="editor-signedin-actions" class="editor-actions-stack">
+              <button id="btn-save-rule" class="ctrl-btn secondary" type="submit">暂存此牌修改</button>
+              <div class="editor-actions-row">
+                <button id="btn-save-cloud-new" class="ctrl-btn primary" type="button">保存为云端新规则</button>
+                <button id="btn-save-cloud-update" class="ctrl-btn primary" type="button" hidden>更新云端规则</button>
+              </div>
+              <button id="btn-reset-rules" class="text-danger-btn centered" type="button">恢复默认 A~K 规则</button>
             </div>
           </form>
         </div>
+
+        <!-- Tab 2: Public Rules Plaza & Likes Ranking -->
+        <div id="tab-panel-plaza" class="modal-body" role="tabpanel" hidden>
+          <div class="plaza-toolbar">
+            <div class="sort-pills">
+              <button id="btn-sort-likes" class="sort-pill is-active" type="button">🔥 点赞排行</button>
+              <button id="btn-sort-new" class="sort-pill" type="button">🕒 最新发布</button>
+            </div>
+            <button id="btn-refresh-plaza" class="chip-action-btn subtle small" type="button">刷新</button>
+          </div>
+          <input
+            id="plaza-search-input"
+            class="holder-edit-input"
+            type="text"
+            maxlength="40"
+            placeholder="搜索规则名、简介或作者..."
+            autocomplete="off"
+          />
+          <div id="plaza-list" class="ruleset-list"></div>
+        </div>
+
+        <!-- Tab 3: My Cloud Rules -->
+        <div id="tab-panel-mine" class="modal-body" role="tabpanel" hidden>
+          <div id="mine-signedout-view" class="empty-auth-state">
+            <p class="empty-auth-title">登录后保存你的专属规则</p>
+            <p class="empty-auth-desc">使用 Google 账号登录，即可创建多套 A~K 规则、跨手机同步、生成分享链接或发布到规则广场参与点赞排行。</p>
+            <button id="btn-mine-signin" class="ctrl-btn primary" type="button">使用 Google 账号登录</button>
+            <a
+              id="mine-signin-fallback"
+              class="fallback-link"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >在新窗口打开以登录</a>
+          </div>
+
+          <div id="mine-signedin-view" hidden>
+            <div class="mine-toolbar">
+              <span id="mine-count" class="history-count">共 0 套云端规则</span>
+              <button id="btn-new-ruleset" class="chip-action-btn small" type="button">+ 新建规则</button>
+            </div>
+            <div id="mine-list" class="ruleset-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multiplayer Room Modal -->
+    <div id="modal-room" class="modal-backdrop" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-room-title">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon" aria-hidden="true">📶</span>
+            <div>
+              <h3 id="modal-room-title">多人联机房间</h3>
+              <p class="modal-subtitle">免登录扫码或输 4 位房号进房，全桌实时同步</p>
+            </div>
+          </div>
+          <button class="modal-close" type="button" data-close-modal="modal-room" aria-label="关闭弹窗">×</button>
+        </header>
+
+        <!-- Not in a room -->
+        <div id="room-lobby-view" class="modal-body">
+          <div class="modal-tabs inline-tabs" role="tablist">
+            <button id="room-tab-join" class="modal-tab is-active" type="button" data-room-tab="join">加入房间</button>
+            <button id="room-tab-create" class="modal-tab" type="button" data-room-tab="create">创建房间</button>
+          </div>
+
+          <form id="room-join-form" class="room-form">
+            <div class="editor-row">
+              <label class="field-label" for="room-code-input">4 位数字房号</label>
+              <input
+                id="room-code-input"
+                class="code-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                placeholder="例如 5829"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <p id="room-preview-hint" class="token-meta" hidden></p>
+            <div class="editor-row">
+              <label class="field-label" for="room-join-nick">你的昵称</label>
+              <input
+                id="room-join-nick"
+                type="text"
+                maxlength="12"
+                placeholder="输入 1~12 字昵称"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button class="ctrl-btn primary" type="submit">立即进房</button>
+          </form>
+
+          <form id="room-create-form" class="room-form" hidden>
+            <div class="editor-row">
+              <label class="field-label" for="room-host-nick">房主昵称</label>
+              <input
+                id="room-host-nick"
+                type="text"
+                maxlength="12"
+                placeholder="输入你的昵称"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <div class="detail-rule-note">
+              <span>当前使用规则：<strong id="room-create-ruleset-name">默认经典规则</strong></span>
+            </div>
+            <div class="editor-row">
+              <span class="field-label">抽牌方式</span>
+              <div class="sort-pills">
+                <button id="btn-mode-free" class="sort-pill is-active" type="button">自由抽牌（谁点都行）</button>
+                <button id="btn-mode-turn" class="sort-pill" type="button">按顺序轮流抽</button>
+              </div>
+            </div>
+            <button class="ctrl-btn primary" type="submit">一键建房生成二维码</button>
+          </form>
+        </div>
+
+        <!-- Inside a room -->
+        <div id="room-active-view" class="modal-body" hidden>
+          <div class="room-code-card">
+            <div class="room-code-meta">
+              <span class="detail-section-label">房间号（发给同桌好友）</span>
+              <div id="room-code-display" class="room-code-big">0000</div>
+              <span id="room-rule-display" class="token-meta">规则：默认经典规则</span>
+            </div>
+            <div id="room-qr-box" class="room-qr-box" aria-label="房间二维码"></div>
+          </div>
+
+          <div class="room-share-actions">
+            <button id="btn-copy-room-link" class="ctrl-btn primary" type="button">复制邀请链接</button>
+            <button id="btn-leave-room" class="ctrl-btn secondary" type="button">退出房间</button>
+          </div>
+
+          <div id="room-host-controls" class="room-host-box" hidden>
+            <span class="detail-section-label">房主设置</span>
+            <div class="sort-pills">
+              <button id="btn-room-toggle-free" class="sort-pill" type="button">自由抽牌</button>
+              <button id="btn-room-toggle-turn" class="sort-pill" type="button">按顺序轮抽</button>
+            </div>
+          </div>
+
+          <div class="editor-row">
+            <span id="room-members-label" class="detail-section-label">同桌成员（0 人）</span>
+            <div id="room-members-list" class="room-members-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account Modal -->
+    <div id="modal-account" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-compact" role="dialog" aria-modal="true" aria-labelledby="modal-account-title">
+        <header class="modal-header">
+          <h3 id="modal-account-title">账号信息</h3>
+          <button class="modal-close" type="button" data-close-modal="modal-account" aria-label="关闭弹窗">×</button>
+        </header>
+        <div class="modal-body">
+          <div id="account-signedout" class="empty-auth-state">
+            <p class="empty-auth-desc">不登录也能玩单机、逛规则广场、进房联机。登录后可将自己的 A~K 规则保存到云端、发布广场及点赞。</p>
+            <button id="btn-account-signin" class="ctrl-btn primary" type="button">使用 Google 账号登录</button>
+            <a
+              id="account-signin-fallback"
+              class="fallback-link"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >在新窗口打开以登录</a>
+          </div>
+          <div id="account-signedin" hidden>
+            <div class="account-profile">
+              <span id="account-avatar" class="account-avatar">?</span>
+              <div class="account-copy">
+                <strong id="account-name">牌友</strong>
+                <span id="account-email" class="token-meta"></span>
+              </div>
+            </div>
+            <div class="confirm-actions">
+              <button id="btn-account-my-rules" class="ctrl-btn primary" type="button">我的规则</button>
+              <button id="btn-account-signout" class="ctrl-btn secondary" type="button">退出登录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rule Preview Modal (from Plaza) -->
+    <div id="modal-preview" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-tall" role="dialog" aria-modal="true" aria-labelledby="modal-preview-title">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon" aria-hidden="true">🃏</span>
+            <div>
+              <h3 id="modal-preview-title">规则详情</h3>
+              <p id="modal-preview-subtitle" class="modal-subtitle"></p>
+            </div>
+          </div>
+          <button class="modal-close" type="button" data-close-modal="modal-preview" aria-label="关闭弹窗">×</button>
+        </header>
+        <div id="modal-preview-body" class="modal-body"></div>
       </div>
     </div>
 
@@ -334,8 +654,274 @@
       </div>
     </div>
 
+    <!-- Avalon Game View -->
+    <div id="view-avalon" class="table-shell avalon-shell" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <button
+            id="av-btn-back-lobby"
+            class="brand-mark back-lobby-btn"
+            type="button"
+            aria-label="返回游戏大厅"
+            title="返回游戏大厅"
+          >
+            ←
+          </button>
+          <div class="brand-copy">
+            <h2 class="game-brand-title">阿瓦隆</h2>
+            <span class="brand-sub">AVALON</span>
+          </div>
+        </div>
+
+        <nav class="topbar-actions" aria-label="阿瓦隆工具">
+          <button id="av-btn-room-badge" class="icon-btn compact room-btn is-live" type="button" hidden>
+            <span id="av-room-badge-label" class="btn-label">房 0000</span>
+          </button>
+          <button id="av-btn-history" class="icon-btn compact" type="button" hidden>
+            <span class="btn-label">票型历史</span>
+          </button>
+          <button id="av-btn-rules" class="icon-btn compact" type="button">
+            <span class="btn-label">规则</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Entry Screen (Not in an Avalon room) -->
+      <section id="av-entry-view" class="av-entry-view">
+        <div class="av-panel">
+          <div class="av-entry-hero">
+            <span class="av-emblem" aria-hidden="true">⚔️</span>
+            <div>
+              <h3>阿瓦隆 · 5~10 人联机桌游</h3>
+              <p class="token-meta">每人用自己手机扫码进房，自动私发身份与视野、暗投表决与出任务，彻底省去闭眼天黑。</p>
+            </div>
+          </div>
+
+          <div class="modal-tabs inline-tabs" role="tablist">
+            <button id="av-tab-create" class="modal-tab is-active" type="button" data-av-tab="create">创建房间</button>
+            <button id="av-tab-join" class="modal-tab" type="button" data-av-tab="join">加入房间</button>
+          </div>
+
+          <form id="av-create-form" class="room-form">
+            <div class="editor-row">
+              <label class="field-label" for="av-host-nick">你的昵称（房主）</label>
+              <input
+                id="av-host-nick"
+                type="text"
+                maxlength="12"
+                placeholder="输入 1~12 字昵称"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button class="ctrl-btn primary" type="submit">一键建房生成二维码</button>
+          </form>
+
+          <form id="av-join-form" class="room-form" hidden>
+            <div class="editor-row">
+              <label class="field-label" for="av-code-input">4 位数字房号</label>
+              <input
+                id="av-code-input"
+                class="code-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                placeholder="例如 5829"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <p id="av-preview-hint" class="token-meta" hidden></p>
+            <div class="editor-row">
+              <label class="field-label" for="av-join-nick">你的昵称</label>
+              <input
+                id="av-join-nick"
+                type="text"
+                maxlength="12"
+                placeholder="输入 1~12 字昵称"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button class="ctrl-btn primary" type="submit">免登录进房</button>
+          </form>
+        </div>
+
+        <div class="av-panel av-feature-strip">
+          <div class="av-feature-item">
+            <strong>🔒 私发视野</strong>
+            <span>梅林/派西维尔/红方互认，顺序随机防泄露</span>
+          </div>
+          <div class="av-feature-item">
+            <strong>🗳️ 同步亮票</strong>
+            <span>全员暗投同意/反对，杜绝跟票并自动记账</span>
+          </div>
+          <div class="av-feature-item">
+            <strong>🗡️ 终局刺杀</strong>
+            <span>蓝方 3 胜后由刺客锁定梅林，一刀定胜负</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Avalon Room Screen -->
+      <section id="av-active-view" class="av-active-view" hidden>
+        <!-- Lobby Phase (Waiting + QR + Role Board Config) -->
+        <div id="av-lobby-stage" class="av-stack" hidden>
+          <div class="room-code-card">
+            <div class="room-code-meta">
+              <span class="detail-section-label">阿瓦隆房号（扫码或输房号进房）</span>
+              <div id="av-lobby-code" class="room-code-big">0000</div>
+              <span id="av-lobby-count-text" class="token-meta">当前 1 人 · 需 5~10 人开局</span>
+            </div>
+            <div id="av-lobby-qr" class="room-qr-box" aria-label="阿瓦隆房间二维码"></div>
+          </div>
+
+          <div class="room-share-actions">
+            <button id="av-btn-copy-link" class="ctrl-btn primary" type="button">复制邀请链接</button>
+            <button id="av-btn-leave-lobby" class="ctrl-btn secondary" type="button">退出房间</button>
+          </div>
+
+          <div class="av-panel">
+            <div class="av-panel-head">
+              <span class="detail-section-label">座位名单（顺时针队长顺序）</span>
+              <button id="av-btn-shuffle-seats" class="chip-action-btn subtle small" type="button" hidden>
+                随机打乱座位
+              </button>
+            </div>
+            <div id="av-lobby-players" class="av-seat-grid"></div>
+          </div>
+
+          <div class="av-panel">
+            <div class="av-panel-head">
+              <div>
+                <span class="detail-section-label">角色板子配置</span>
+                <div id="av-config-ratio" class="av-config-ratio">需 5~10 人开局</div>
+              </div>
+              <button id="av-btn-reset-config" class="chip-action-btn subtle small" type="button" hidden>
+                默认板子
+              </button>
+            </div>
+
+            <div class="av-role-badges">
+              <span class="av-role-chip is-good is-locked">🧙 梅林（必选）</span>
+              <span class="av-role-chip is-evil is-locked">🗡️ 刺客（必选）</span>
+            </div>
+
+            <div id="av-role-toggles" class="av-role-toggles"></div>
+            <p id="av-config-fillers" class="token-meta"></p>
+            <p id="av-config-alert" class="av-alert" hidden></p>
+
+            <button id="av-btn-start-game" class="ctrl-btn primary" type="button" hidden>开始发牌</button>
+            <p id="av-wait-host-start" class="token-meta centered-note" hidden>等待房主确认板子并开始发牌…</p>
+          </div>
+        </div>
+
+        <!-- Playing Phases (Reveal -> Propose -> Vote -> Mission -> Assassinate -> GameOver) -->
+        <div id="av-game-stage" class="av-stack" hidden>
+          <!-- Mission Board & Reject Track -->
+          <div class="av-board-card">
+            <div id="av-mission-track" class="av-mission-track" aria-label="5轮任务进度"></div>
+            <div class="av-reject-row">
+              <span class="av-reject-label">连续流局</span>
+              <div id="av-reject-dots" class="av-reject-dots"></div>
+              <span id="av-reject-text" class="av-reject-text">0 / 5</span>
+            </div>
+          </div>
+
+          <!-- Anti-Peek Private Identity Drawer -->
+          <div class="av-identity-wrap">
+            <button
+              id="av-identity-toggle"
+              class="av-identity-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="av-identity-card"
+            >
+              <span id="av-identity-toggle-text">🔒 点击查看我的身份与视野（注意防偷看）</span>
+              <span id="av-identity-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div id="av-identity-card" class="av-identity-card" hidden></div>
+          </div>
+
+          <!-- Main Dynamic Phase Area -->
+          <div id="av-phase-panel" class="av-panel av-phase-panel"></div>
+
+          <!-- Compact Seat Bar -->
+          <div class="av-panel av-seatbar-panel">
+            <span class="detail-section-label">在座玩家</span>
+            <div id="av-game-seats" class="av-seat-pills"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="disclaimer">理性饮酒，量力而行</footer>
+    </div>
+
+    <!-- Avalon Room QR Modal -->
+    <div id="modal-av-room" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-compact" role="dialog" aria-modal="true" aria-labelledby="modal-av-room-title">
+        <header class="modal-header">
+          <h3 id="modal-av-room-title">阿瓦隆房间信息</h3>
+          <button class="modal-close" type="button" data-close-modal="modal-av-room" aria-label="关闭弹窗">×</button>
+        </header>
+        <div class="modal-body">
+          <div class="room-code-card">
+            <div class="room-code-meta">
+              <span class="detail-section-label">房间号</span>
+              <div id="av-modal-code" class="room-code-big">0000</div>
+              <span id="av-modal-meta" class="token-meta"></span>
+            </div>
+            <div id="av-modal-qr" class="room-qr-box" aria-label="房间二维码"></div>
+          </div>
+          <div class="room-share-actions">
+            <button id="av-modal-copy" class="ctrl-btn primary" type="button">复制链接</button>
+            <button id="av-modal-leave" class="ctrl-btn secondary" type="button">退出房间</button>
+          </div>
+          <button id="av-modal-restart" class="ctrl-btn secondary" type="button" hidden>结束本局并重回等待页</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Avalon History Modal -->
+    <div id="modal-av-history" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-tall" role="dialog" aria-modal="true" aria-labelledby="modal-av-history-title">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon" aria-hidden="true">📜</span>
+            <div>
+              <h3 id="modal-av-history-title">票型与任务历史</h3>
+              <p class="modal-subtitle">完整记录每次提名、赞反票与任务成败（不暴露谁投失败）</p>
+            </div>
+          </div>
+          <button class="modal-close" type="button" data-close-modal="modal-av-history" aria-label="关闭弹窗">×</button>
+        </header>
+        <div id="av-history-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Avalon Rules Quick Reference Modal -->
+    <div id="modal-av-rules" class="modal-backdrop" hidden>
+      <div class="modal-sheet modal-sheet-tall" role="dialog" aria-modal="true" aria-labelledby="modal-av-rules-title">
+        <header class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon" aria-hidden="true">⚔️</span>
+            <div>
+              <h3 id="modal-av-rules-title">阿瓦隆规则速查</h3>
+              <p class="modal-subtitle">5~10 人官方标准规则与角色视野</p>
+            </div>
+          </div>
+          <button class="modal-close" type="button" data-close-modal="modal-av-rules" aria-label="关闭弹窗">×</button>
+        </header>
+        <div id="av-rules-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <script src="./games.js"></script>
     <script src="./rules.js"></script>
+    <script src="./avalon-rules.js"></script>
     <script src="./sound.js"></script>
+    <script src="./firebase-bundle.js"></script>
     <script src="./app.js"></script>
+    <script src="./avalon.js"></script>
   </body>
 </html>

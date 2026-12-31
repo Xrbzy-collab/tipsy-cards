@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "RuleRankItem": {
+      "title": "Rule Rank Item",
+      "description": "Configuration for a single poker card rank (A through K) inside a rule set.",
+      "type": "object",
+      "properties": {
+        "rank": {
+          "type": "string",
+          "description": "Standard card rank (A, 2-10, J, Q, K).",
+          "maxLength": 2
+        },
+        "title": {
+          "type": "string",
+          "description": "Short Chinese action title shown on the card.",
+          "maxLength": 12
+        },
+        "icon": {
+          "type": "string",
+          "description": "Emoji emblem shown on the card and status bar.",
+          "maxLength": 16
+        },
+        "tracking": {
+          "type": "string",
+          "description": "Status tracking mode: none, exclusive, consumable, or cup.",
+          "enum": ["none", "exclusive", "consumable", "cup"]
+        },
+        "theme": {
+          "type": "string",
+          "description": "Visual accent theme for the card.",
+          "enum": ["default", "lady", "skill", "shield", "pass", "chaos", "king"]
+        },
+        "desc": {
+          "type": "string",
+          "description": "Detailed action instructions displayed when drawn.",
+          "maxLength": 160
+        }
+      },
+      "required": ["rank", "title", "icon", "tracking", "theme", "desc"]
+    },
+    "RuleSet": {
+      "title": "Rule Set",
+      "description": "A user-authored A~K drinking card rule set saved in the cloud and optionally published to the public Rules Plaza.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator (immutable).",
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Public display nickname of the creator.",
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "description": "Rule set display name.",
+          "maxLength": 24
+        },
+        "summary": {
+          "type": "string",
+          "description": "Optional short description shown in the Rules Plaza.",
+          "maxLength": 120
+        },
+        "rulesJson": {
+          "type": "string",
+          "description": "JSON-serialized map keyed by A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K containing RuleRankItem objects.",
+          "minLength": 20,
+          "maxLength": 6000
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "When true, visible in Rules Plaza and readable via share link."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total number of likes; must equal likedBy.length.",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "likedBy": {
+          "type": "array",
+          "description": "Deduplicated list of Firebase Auth UIDs who liked this public rule set.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server creation timestamp (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "name",
+        "summary",
+        "rulesJson",
+        "isPublic",
+        "likesCount",
+        "likedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/ruleSets/{ruleSetId}": {
+      "schema": "RuleSet",
+      "description": "User-saved A~K rule sets (private to owner unless isPublic is true). Unauthenticated visitors browse public rule sets via backend Admin SDK read-only endpoints."
+    }
+  }
+}

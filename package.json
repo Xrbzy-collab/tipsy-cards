@@ -1,13 +1,21 @@
 {
   "name": "tipsy-cards",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "小姐牌 / 国王牌 — 酒吧聚会扑克牌网页版（单机放桌面 + 多人实时联机）",
+  "description": "小姐牌 / 国王牌 — 酒吧聚会扑克牌网页版（单机 + 云端规则库/广场 + 多人实时联机）",
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check public/rules.js && node --check public/sound.js && node --check public/app.js"
+    "build": "bun build src/firebase-client.js --outfile public/firebase-bundle.js --target=browser --format=iife --minify",
+    "check": "node --check server.js && node --check lib/avalon-rooms.js && node --check public/games.js && node --check public/rules.js && node --check public/avalon-rules.js && node --check public/sound.js && node --check public/app.js && node --check public/avalon.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  },
+  "devDependencies": {
+    "firebase": "^11.0.0",
+    "qrcode": "^1.5.4"
   }
 }
